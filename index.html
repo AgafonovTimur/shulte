@@ -336,7 +336,18 @@
   }
 
   /* Кнопка подключения и список входов — в ОДНУ строку: кнопка слева, список справа. */
-  .midi-row { display: contents; }   /* элементы строки становятся ячейками сетки .midi-panel */
+  /* строка 1: список профиля слева, кнопка "выбор профиля" справа (если профиль не выбран — только кнопка);
+     строка 2: выбор миди-входа (только для миди-профилей), место под ним занято всегда — меню не двигается */
+  .midi-panel.no-profile { grid-template-columns: auto; }
+  /* кнопка "выбор профиля" + иконка с подсказкой справа от неё (иконка не влияет на расположение кнопки) */
+  .midi-btn-wrap { position: relative; }
+  .midi-btn-wrap .midi-connect-btn { display: block; }
+  #midi-profile-hint { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 10px; }   /* <-- расстояние от кнопки до иконки «i» */
+  /* подсказка раскрывается вверх и влево — справа стоят плитки игры, они перекрывали бы её */
+  #midi-profile-hint .level-info-tooltip { width: 260px; left: auto; right: 22px; top: auto; bottom: 100%; transform: none; margin: 0 0 8px 0; }
+  .midi-input-wrap { grid-column: 1 / -1; display: flex; align-items: stretch; min-height: 38px; }
+  .midi-input-wrap.hide-input { visibility: hidden; }
+  .midi-input-wrap .midi-select { flex: 1; }
   .midi-panel .midi-connect-btn, .midi-panel .midi-select { width: 100%; box-sizing: border-box; }
   .midi-panel .midi-select { max-width: none; }
 
@@ -381,11 +392,11 @@
     scrollbar-color: color-mix(in srgb, var(--tile-text) 55%, var(--tile)) var(--tile);
   }
   .midi-profile-select {
-    max-width: 220px;         /* <-- ширина списка профилей (название «миди клавиатура 1» помещается целиком) */
+    max-width: 250px;         /* <-- ширина списка профилей (название «миди клавиатура 1» помещается целиком) */
     font-size: 15px;          /* <-- размер шрифта списка профилей */
   }
 
-  /* внутри меню миди нет выбора темы, галки штрафа, кнопки "подключить миди", выбора профиля и кнопки "настроить" — они только в главном меню */
+  /* внутри меню миди нет выбора темы, галки штрафа, кнопки "выбор профиля", выбора профиля и кнопки "настроить" — они только в главном меню */
   body.midi-menu #settings-block, body.midi-menu #midi-panel { display: none; }
   .midi-learn-btn {
     background: var(--tile);
@@ -454,8 +465,8 @@
 
   /* порт: список входов переезжает сюда, пока открыто меню */
   /* "готово" и выбор устройства выравниваются по кнопкам профилей, а не по колонке вместе со значками "i" */
-  #midi-menu-done-btn { margin-right: var(--midi-icon-shift); }
-  #midi-menu-port { display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding-right: var(--midi-icon-shift); }
+  #midi-menu-done-btn, #midi-menu-connect-btn { margin-right: var(--midi-icon-shift); }
+  #midi-menu-port { min-height: 30px; display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding-right: var(--midi-icon-shift); }
   #midi-menu-port .midi-select { max-width: 100%; }
 
   /* профили: столбиком, как кнопки уровней */
@@ -467,6 +478,7 @@
   }
 
   #midi-profile-menu .level-item { width: 100%; }
+  #midi-profile-menu [data-midi-profile^="k"] { font-size: 20px; white-space: nowrap; }   /* <-- шрифт названий «клавиатура компьютера 1–3» (чтобы помещались в кнопку) */
 
   #midi-profile-menu .level-tile {
     flex: 1 1 auto;
@@ -525,6 +537,17 @@
   }
 
   #midi-info-popup.show { display: flex; }
+
+  /* затемнение всего остального, пока показывается картинка профиля */
+  #midi-info-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);   /* <-- сила затемнения (0 — нет, 1 — полностью чёрный) */
+    z-index: 5990;
+    pointer-events: none;
+  }
+  #midi-info-backdrop.show { display: block; }
 
   #midi-info-title { font-size: 26px; }  /* <-- размер надписи над картинкой */
 
@@ -1318,12 +1341,16 @@
       <div class="level-grid" id="level-grid"></div>
       <div id="midi-profile-menu">
         <div class="midi-profile-row">
+          <div class="level-item"><button class="level-tile" data-midi-profile="k1">клавиатура компьютера 1</button><span class="level-info-icon" style="visibility:hidden">i</span></div>
+          <div class="level-item"><button class="level-tile" data-midi-profile="k2">клавиатура компьютера 2</button><span class="level-info-icon" style="visibility:hidden">i</span></div>
+          <div class="level-item"><button class="level-tile" data-midi-profile="k3">клавиатура компьютера 3</button><span class="level-info-icon" style="visibility:hidden">i</span></div>
           <div class="level-item"><button class="level-tile" data-midi-profile="p1">миди клавиатура 1</button><span class="level-info-icon" data-midi-info="p1">i</span></div>
           <div class="level-item"><button class="level-tile" data-midi-profile="p2">миди клавиатура 2</button><span class="level-info-icon" data-midi-info="p2">i</span></div>
-          <div class="level-item"><button class="level-tile" data-midi-profile="p3">миди 3</button><span class="level-info-icon" data-midi-info="p3">i</span></div>
-          <div class="level-item"><button class="level-tile" data-midi-profile="p4">миди 4</button><span class="level-info-icon" data-midi-info="p4">i</span></div>
+          <div class="level-item"><button class="level-tile" data-midi-profile="p3">миди 1</button><span class="level-info-icon" data-midi-info="p3">i</span></div>
+          <div class="level-item"><button class="level-tile" data-midi-profile="p4">миди 2</button><span class="level-info-icon" data-midi-info="p4">i</span></div>
         </div>
         <button class="midi-connect-btn" id="midi-menu-done-btn">готово</button>
+        <button class="midi-connect-btn" id="midi-menu-connect-btn">подключить миди</button>
         <div id="midi-menu-port"></div>
       </div>
       <div id="settings-block">
@@ -1334,19 +1361,23 @@
         <span class="penalty-text">сек. за каждую ошибку</span>
       </div>
       </div>
-      <div class="midi-panel" id="midi-panel">
-        <div class="midi-row">
-          <button class="midi-connect-btn" id="midi-connect-btn">подключить миди</button>
-          <select class="midi-select" id="midi-input-select"></select>
+      <div class="midi-panel no-profile" id="midi-panel">
+        <select class="midi-select midi-profile-select" id="midi-profile-select">
+          <option value="k1">клавиатура компьютера 1</option>
+          <option value="k2">клавиатура компьютера 2</option>
+          <option value="k3">клавиатура компьютера 3</option>
+          <option value="p1">миди клавиатура 1</option>
+          <option value="p2">миди клавиатура 2</option>
+          <option value="p3">миди 1</option>
+          <option value="p4">миди 2</option>
+          <option value="none">без профиля</option>
+        </select>
+        <div class="midi-btn-wrap">
+          <button class="midi-connect-btn" id="midi-connect-btn">выбор профиля</button>
+          <span class="level-info-icon" id="midi-profile-hint">i<span class="level-info-tooltip">профили нужны для ответов с ПК или миди клавиатуры. если будете отвечать мышкой, профили не нужны. если выбрали уже профиль - выберите без профиля</span></span>
         </div>
-        <div class="midi-row" id="midi-profile-row" style="display:none">
-          <select class="midi-select midi-profile-select" id="midi-profile-select">
-            <option value="p1">миди клавиатура 1</option>
-            <option value="p2">миди клавиатура 2</option>
-            <option value="p3">миди 3</option>
-            <option value="p4">миди 4</option>
-          </select>
-          <button class="midi-connect-btn" id="midi-settings-btn">настроить</button>
+        <div class="midi-input-wrap hide-input" id="midi-input-wrap">
+          <select class="midi-select" id="midi-input-select"></select>
         </div>
       </div>
     </div>
@@ -1388,6 +1419,7 @@
 
   <div id="eye-overlay"></div>
 
+  <div id="midi-info-backdrop"></div>
   <div id="midi-info-popup">
     <div id="midi-info-title"></div>
     <img id="midi-info-img" alt="">
@@ -1411,38 +1443,30 @@
 		-- Колесо мыши вверх — выйти в меню
 		-- Space / Колесо мыши вниз — начать заново текущую таблицу
 		-- Перо: удерживать и провести вверх — выйти в меню; вниз — обновить таблицу (порог — 1/4 высоты окна, диагональ тоже работает).
-		-- N / Т — открыть окно ввода таймера обратного отсчёта (Enter — запустить после ввода).
+		-- Alt+N / Alt+Т — открыть окно ввода таймера обратного отсчёта (Enter — запустить после ввода).
 		-- Левый/правый Alt (AltGr)+R / Alt+К - Только во время игры на бесконечных уровнях - показывает время ПОСЛЕДНЕГО завершённого прохождения текущей таблицы.
 
-		Горячие клавиши клеток (с 2×2 по 5×5)
-		Используются физические клавиши клавиатуры (работают независимо от раскладки). Каждая клавиша соответствует положению клетки в таблице.
-		пример 5 на 5 таблица:
-		-- строка 1(1й сверху ряд квадратов) - Й Ц У К Е(Q W E R T) - каждая буква соответствует своему квадрату. "й" - 1й квадрат слева первого ряда, "ц"- 2й квадрат слева первого ряда, "у" - 3й квадрат слева первого ряда и тд
-		-- строка 2(2й сверху ряд квадратов) - Ф Ы В А П(A S D F G) - каждая буква соответствует своему квадрату. "ф" - 2й квадрат слева второго ряда, "ы"- 2й квадрат слева второго ряда, "в" - 3й квадрат слева второго ряда и тд
-
-		для остальных таблиц
-		2×2: Й Ц / Ф Ы
-		3×3: Й Ц У / Ф Ы В / Я Ч С
-		4×4: Й Ц У К / Ф Ы В А / Я Ч С М / Н Г Ш Щ
+		Ответ клавишами клавиатуры
+		Работает только в профилях «клавиатура компьютера 1–3» (главное меню → выбор профиля). Для каждого размера таблицы (2x2…10x10) каждой ячейке назначается клавиша или Shift + клавиша. Используются физические клавиши (работают независимо от раскладки).
 
 		Удаление рекордов: 
-		- Shift+2 удаляет у 2x2 только на этом уровне
+		- Alt+2 удаляет у 2x2 только на этом уровне
 		
-		- Shift+3 удаляет у 3x3 только на этом уровне
+		- Alt+3 удаляет у 3x3 только на этом уровне
 		
-		Shift+4 удаляет у 4x4 только на этом уровне
+		Alt+4 удаляет у 4x4 только на этом уровне
 		
-		Shift+5 удаляет у 5x5 только на этом уровне
+		Alt+5 удаляет у 5x5 только на этом уровне
 		
-		Shift+6 удаляет у 6x6 только на этом уровне
+		Alt+6 удаляет у 6x6 только на этом уровне
 		
-		Shift+7 удаляет у 7x7 только на этом уровне
+		Alt+7 удаляет у 7x7 только на этом уровне
 		
-		Shift+8 удаляет у 8x8 только на этом уровне
+		Alt+8 удаляет у 8x8 только на этом уровне
 		
-		Shift+9 удаляет у 9x9 только на этом уровне
+		Alt+9 удаляет у 9x9 только на этом уровне
 		
-		Shift+0 удаляет у 10x10 только на этом уровне
+		Alt+0 удаляет у 10x10 только на этом уровне
     </div>
   </div>
 
@@ -1790,7 +1814,7 @@
   function loadSavedTheme() {
     let saved = null;
     try { saved = localStorage.getItem('schulte-theme'); } catch (e) {}
-    return THEMES[saved] ? saved : 'grey';
+    return THEMES[saved] ? saved : 'black';   // тема по умолчанию — чёрная
   }
 
   let currentTheme = loadSavedTheme();
@@ -1829,7 +1853,7 @@
   applyTheme(currentTheme);
 
   // ==================== MIDI ====================
-  // Подключение запрашивается ТОЛЬКО по кнопке "подключить миди".
+  // Подключение запрашивается ТОЛЬКО по кнопке "выбор профиля".
   // Управление таблицей: сначала нота-ЛИНЕЙКА, затем нота-ЯЧЕЙКА. Когда выбраны
   // обе — происходит клик по нужной клетке. Линейка при этом ОСТАЁТСЯ выбранной
   // (и при верном ответе, и при неверном), поэтому дальше можно жать только ноты
@@ -1872,16 +1896,15 @@
   const midiConnectBtn = document.getElementById('midi-connect-btn');
   const midiInputSelect = document.getElementById('midi-input-select');
   const midiProfileSelect = document.getElementById('midi-profile-select');
-  const midiProfileRow = document.getElementById('midi-profile-row');
-  const midiSettingsBtn = document.getElementById('midi-settings-btn');
-  midiProfileSelect.style.display = 'block';
+  const midiInputWrap = document.getElementById('midi-input-wrap');
   // ---------- МИДИ-ПРОФИЛИ: каждая кнопка назначается отдельно ----------
   // Кнопка запоминается строкой "тип:канал:номер", тип n — нота, c — CC.
   // Всё, что меняется в меню, пишется в черновик (midiDraft). Сохраняется
   // черновик ТОЛЬКО кнопкой "готово" под списком профилей.
   // ---------- ОКНА С КАРТИНКАМИ ПРИ НАВЕДЕНИИ НА "i" У ПРОФИЛЕЙ ----------
   const MIDI_INFO_IMAGE_SIZE = 500;     // <-- сторона картинки в окне (500 × 500)
-  const MIDI_INFO_KEYBOARD_TITLE = 'Пример midi клавиатуры';   // <-- надпись над картинкой (профили 1 и 2)
+  const MIDI_INFO_LAUNCHPAD_TITLE = 'например novation launchpad X';   // <-- надпись над картинкой (профили миди 1 и 2)
+  const MIDI_INFO_KEYBOARD_TITLE = 'например M-Audio Oxygen Pro mini';   // <-- надпись над картинкой (профили 1 и 2)
   const image_url1 = 'https://cdn.inmusicbrands.com/m-audio/product-images/oxygenProMini/Bottom-Banner.jpg';   // <-- картинка профиля "миди клавиатура 1"
   const image_url2 = 'https://cdn.inmusicbrands.com/m-audio/product-images/oxygenProMini/Bottom-Banner.jpg';   // <-- картинка профиля "миди клавиатура 2"
   const image_url3 = 'https://sun9-71.vkuserphoto.ru/s/v1/ig2/8L0ugWp4op2BtXlJ0ZGSL5TvZCgMYpO6Iywq633ytuQ1pAGEivEQazCyVm_3PwFsR4USN_ZtVpwnn11CjxTVwL6sEs7ciw.jpg?quality=96&as=32x32,48x48,72x72,108x108,160x160,240x239,360x359,391x390&from=bu&cs=391x0';   // <-- картинка профиля "миди 3"
@@ -1889,26 +1912,27 @@
   const MIDI_PROFILE_INFO = {
     p1: { title: MIDI_INFO_KEYBOARD_TITLE, image: image_url1 },
     p2: { title: MIDI_INFO_KEYBOARD_TITLE, image: image_url2 },
-    p3: { title: '', image: image_url3 },
-    p4: { title: '', image: image_url4 }
+    p3: { title: MIDI_INFO_LAUNCHPAD_TITLE, image: image_url3 },
+    p4: { title: MIDI_INFO_LAUNCHPAD_TITLE, image: image_url4 }
   };
 
 
   const MIDI_MAP_SIZE = 10;
-  const MIDI_PROFILE_IDS = ['p1', 'p2', 'p3', 'p4'];
-  const MIDI_GRID_PROFILES = ['p3', 'p4'];   // профили с сеткой: каждая кнопка = своя ячейка таблицы
+  const MIDI_PROFILE_IDS = ['p1', 'p2', 'p3', 'p4', 'k1', 'k2', 'k3'];
+  const MIDI_GRID_PROFILES = ['p3', 'p4', 'k1', 'k2', 'k3'];   // профили с сеткой: каждая кнопка = своя ячейка таблицы
   const MIDI_GRID_SIZES = [2, 3, 4, 5, 6, 7, 8, 9, 10];
   const isGridProfile = id => MIDI_GRID_PROFILES.indexOf(id) !== -1;
+  const isKeyboardProfile = id => id[0] === 'k';   // профили "клавиатура компьютера": кнопка = клавиша ПК (код "k:Код:1/0", 1 = с Shift)
   const midiProfileBtns = Array.from(document.querySelectorAll('[data-midi-profile]'));
   const midiMenuDoneBtn = document.getElementById('midi-menu-done-btn');
   const midiMenuPort = document.getElementById('midi-menu-port');
-  const midiRowEl = document.querySelector('#midi-panel .midi-row');
+  const midiRowEl = document.getElementById('midi-input-wrap');   // сюда возвращается выбор миди-входа после меню профилей
   const midiMapStatus = document.getElementById('midi-map-status');
 
   function loadMidiProfileId() {
     let id = null;
     try { id = localStorage.getItem('schulte-midi-profile'); } catch (e) {}
-    return MIDI_PROFILE_IDS.indexOf(id) !== -1 ? id : 'p1';
+    return MIDI_PROFILE_IDS.indexOf(id) !== -1 ? id : 'k1';   // при первом входе выбран профиль «клавиатура компьютера 1»
   }
 
   function loadMidiMap(id) {
@@ -1933,6 +1957,9 @@
   let midiMaps = {};                       // сохранённые назначения
   MIDI_PROFILE_IDS.forEach(id => { midiMaps[id] = loadMidiMap(id); });
   let midiProfileId = loadMidiProfileId(); // сохранённый профиль, по нему идёт игра
+  let midiProfileChosen = false;           // профиль выбирали хотя бы раз (есть сохранённый); пока нет — в главном меню только кнопка "выбор профиля" и иконка «i»
+  try { midiProfileChosen = MIDI_PROFILE_IDS.indexOf(localStorage.getItem('schulte-midi-profile')) !== -1; } catch (e) {}
+  const midiPanelEl = document.getElementById('midi-panel');
   midiProfileSelect.value = midiProfileId;
   let midiDraft = null;      // { profileId, maps } — пока открыто меню профилей
   let midiMapLearn = null;   // { group: 'rows'|'cells'|'grid', index } — ждём нажатие
@@ -1970,7 +1997,27 @@
   }
 
   // Подпись в центре квадрата (диапазон "от – до" — отдельными полями внизу)
+  // Название клавиши ПК: сначала русская буква, в скобках латинская (физическая клавиша)
+  const KEY_RU = { KeyQ:'Й',KeyW:'Ц',KeyE:'У',KeyR:'К',KeyT:'Е',KeyY:'Н',KeyU:'Г',KeyI:'Ш',KeyO:'Щ',KeyP:'З',
+    KeyA:'Ф',KeyS:'Ы',KeyD:'В',KeyF:'А',KeyG:'П',KeyH:'Р',KeyJ:'О',KeyK:'Л',KeyL:'Д',
+    KeyZ:'Я',KeyX:'Ч',KeyC:'С',KeyV:'М',KeyB:'И',KeyN:'Т',KeyM:'Ь',
+    Semicolon:'Ж',Quote:'Э',BracketLeft:'Х',BracketRight:'Ъ',Comma:'Б',Period:'Ю',Backquote:'Ё' };
+  const KEY_SYMBOL = { Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Comma:',',Period:'.',Backquote:'`',
+    Minus:'-',Equal:'=',Slash:'/',Backslash:'\\',Space:'Space',Enter:'Enter',Backspace:'Backspace' };
+  function keyboardKeyName(code) {
+    let base;
+    if (/^Key[A-Z]$/.test(code)) base = code.slice(3);
+    else if (/^Digit\d$/.test(code)) base = code.slice(5);
+    else if (KEY_SYMBOL[code]) base = KEY_SYMBOL[code];
+    else base = code;
+    return KEY_RU[code] ? KEY_RU[code] + ' (' + base + ')' : base;
+  }
+
   function midiCodeLabel(code) {
+    if (code[0] === 'k') {
+      const kp = code.split(':');
+      return keyboardKeyName(kp[1]) + (kp[2] === '1' ? '\nShift' : '');
+    }
     const c = parseMidiCode(code);
     const chan = c.ch > 1 ? '\nканал ' + c.ch : '';
     if (c.type === 'c') return 'CC ' + c.num + chan;
@@ -1982,6 +2029,7 @@
   function midiSlotOverlaps(map, group, index) {
     const a = midiList(map, group, midiGridSize)[index];
     if (!a) return false;
+    if (a[0] === 'k') return midiList(map, group, midiGridSize).some((code, i) => i !== index && code === a);   // та же клавиша (с тем же Shift) уже занята
     const ca = parseMidiCode(a);
     const groups = group === 'grid' ? ['grid'] : ['rows', 'cells'];
     return groups.some(g => midiList(map, g, midiGridSize).some((code, i) => {
@@ -2089,8 +2137,9 @@
           parts.rangeEl.style.display = 'none';
           return;
         }
-        const c = parseMidiCode(code);
         parts.labelEl.textContent = midiCodeLabel(code);
+        if (code[0] === 'k') { parts.rangeEl.style.display = 'none'; return; }   // у клавиш ПК диапазона нет
+        const c = parseMidiCode(code);
         parts.rangeEl.style.display = 'flex';
         // поле, в которое сейчас вписывают цифры, не перезаписываем
         if (document.activeElement !== parts.minInp) parts.minInp.value = c.min;
@@ -2098,7 +2147,7 @@
       });
     });
     if (midiMapLearn) {
-      midiMapStatus.textContent = 'нажмите на кнопку на устройстве чтобы привязать ее';
+      midiMapStatus.textContent = isKeyboardProfile(midiDraft.profileId) ? 'нажмите клавишу на клавиатуре (или Shift + клавишу) чтобы привязать ее' : 'нажмите на кнопку на устройстве чтобы привязать ее';
     } else {
       midiMapStatus.textContent = '';
     }
@@ -2132,11 +2181,16 @@
     midiProfileBtns.forEach(btn => {
       btn.classList.toggle('active', !!midiDraft && btn.dataset.midiProfile === midiDraft.profileId);
     });
+    // для профилей «клавиатура компьютера» кнопка "подключить миди" и выбор миди-входа не нужны
+    const showMidiConn = !!midiDraft && !isKeyboardProfile(midiDraft.profileId);
+    // прячем через visibility, чтобы место оставалось занятым и меню не прыгало вверх-вниз
+    document.getElementById('midi-menu-connect-btn').style.visibility = showMidiConn ? '' : 'hidden';
+    midiMenuPort.style.visibility = showMidiConn ? '' : 'hidden';
   }
 
   // Открывается сразу в сохранённом профиле (по умолчанию — "миди клавиатура 1")
   function openMidiMenu() {
-    if (midiDraft || !midiCurrentInput || inGame) return;
+    if (midiDraft || inGame) return;
     midiDraft = { profileId: midiProfileId, maps: copyMidiData(midiMaps) };
     clearImprovement(); // кнопки уровней убраны — меню сменилось
     midiMenuPort.appendChild(midiInputSelect);   // порт виден прямо в меню
@@ -2161,7 +2215,10 @@
       midiSelectedRow = 0;
       midiCcActive = {};
       resetMidiSelection();
-      midiProfileSelect.value = midiProfileId;   // список под "подключить миди" показывает выбранный профиль
+      midiProfileSelect.value = midiProfileId;   // список под "выбор профиля" показывает выбранный профиль
+      midiProfileChosen = true;
+      updateMainMenuProfileUI();
+      if (!isKeyboardProfile(midiProfileId)) ensureMidiConnected();
     }
     midiDraft = null;
     hideMidiInfo();
@@ -2213,9 +2270,23 @@
 
   midiMenuDoneBtn.addEventListener('click', () => exitMidiMenu(true));
 
-  // Выбор профиля списком под "подключить миди": применяется и сохраняется сразу
+  // Выбор профиля списком под "выбор профиля": применяется и сохраняется сразу
   midiProfileSelect.addEventListener('change', () => {
+    if (midiProfileSelect.value === 'none') {   // "без профиля": как при первом входе — остаётся одна кнопка "выбор профиля"
+      midiProfileChosen = false;
+      try { localStorage.setItem('schulte-midi-profile', 'none'); } catch (e) {}
+      midiSelectedRow = 0;
+      midiCcActive = {};
+      resetMidiSelection();
+      updateMainMenuProfileUI();
+      midiProfileSelect.value = midiProfileId;   // при следующем открытии меню профилей предвыбран прежний профиль
+      midiProfileSelect.blur();
+      return;
+    }
     midiProfileId = midiProfileSelect.value;
+    midiProfileChosen = true;
+    updateMainMenuProfileUI();
+    if (!isKeyboardProfile(midiProfileId)) ensureMidiConnected();
     try { localStorage.setItem('schulte-midi-profile', midiProfileId); } catch (e) {}
     midiSelectedRow = 0;
     midiCcActive = {};
@@ -2284,13 +2355,14 @@
   window.addEventListener('blur', closeMidiSelectPopup);
   window.addEventListener('resize', closeMidiSelectPopup);
 
-  // Окно с картинкой: показывается по нажатию на "i", с уходом мыши с кнопки закрывается
+  // Окно с картинкой: показывается при наведении на "i" (и по нажатию — для сенсорного экрана), с уходом мыши закрывается
   const midiInfoPopup = document.getElementById('midi-info-popup');
   const midiInfoTitle = document.getElementById('midi-info-title');
   const midiInfoImg = document.getElementById('midi-info-img');
-  function hideMidiInfo() { midiInfoPopup.classList.remove('show'); }
+  const midiInfoBackdrop = document.getElementById('midi-info-backdrop');
+  function hideMidiInfo() { midiInfoPopup.classList.remove('show'); midiInfoBackdrop.classList.remove('show'); }
   document.querySelectorAll('[data-midi-info]').forEach(icon => {
-    icon.addEventListener('click', () => {   // показывается по нажатию на "i", закрывается, когда мышь уходит с кнопки
+    const showInfo = () => {   // показывается при наведении на "i", закрывается, когда мышь уходит с неё
       const info = MIDI_PROFILE_INFO[icon.dataset.midiInfo];
       midiInfoTitle.textContent = info.title;
       midiInfoTitle.style.display = info.title ? '' : 'none';
@@ -2298,13 +2370,17 @@
       midiInfoImg.style.height = MIDI_INFO_IMAGE_SIZE + 'px';
       midiInfoImg.src = info.image;
       midiInfoPopup.classList.add('show');
-    });
+      midiInfoBackdrop.classList.add('show');
+    };
+    icon.addEventListener('mouseenter', showInfo);
+    icon.addEventListener('click', showInfo);
     icon.addEventListener('mouseleave', hideMidiInfo);
   });
 
   midiProfileBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       midiDraft.profileId = btn.dataset.midiProfile;
+      if (!isKeyboardProfile(midiDraft.profileId)) ensureMidiConnected();   // миди-профиль: один раз запрашиваем подключение, если его ещё не было
       setMidiMapLearn(null);   // другой профиль — ожидание нажатия снимаем
       renderMidiProfileMenu();
       renderMidiMap();
@@ -2320,6 +2396,20 @@
       renderMidiMap();
     }
   });
+
+  // Профили "клавиатура компьютера": назначение клавиши (буква или Shift+буква)
+  document.addEventListener('keydown', (e) => {
+    if (!midiDraft || !midiMapLearn || !isKeyboardProfile(midiDraft.profileId)) return;
+    if (e.target.tagName === 'INPUT') return;
+    if (/^(Shift|Control|Alt|Meta|OS)(Left|Right)?$/.test(e.code) || e.code === 'AltGraph') return;   // одни модификаторы не назначаются
+    if (e.code === 'Escape' || e.code === 'Tab' || e.code === 'Delete') return;   // Esc — выход, Delete — стереть, Tab отключён
+    if (/^F\d+$/.test(e.code) || ['Minus', 'Equal', 'NumpadAdd', 'NumpadSubtract'].indexOf(e.code) !== -1) return;   // F-клавиши и +/− не назначаются
+    if (e.ctrlKey || e.altKey || e.metaKey) return;   // Ctrl/Alt-сочетания не назначаются
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.repeat) return;
+    assignMidiCode('k:' + e.code + ':' + (e.shiftKey ? '1' : '0'));
+  }, true);
 
   function resetMidiSelection() {
     midiSelectedCell = 0;
@@ -2352,10 +2442,9 @@
     updateMidiSettingsVisibility();
   }
 
-  // Устройство отключили — меню профилей закрываем без сохранения
+  // Показ строки выбора профиля под кнопкой
   function updateMidiSettingsVisibility() {
-    midiProfileRow.style.display = midiCurrentInput ? 'contents' : 'none';   // виден, пока миди подключено
-    if (!midiCurrentInput) exitMidiMenu(false);
+    updateMainMenuProfileUI();
   }
 
   function refreshMidiInputs() {
@@ -2392,21 +2481,44 @@
     attachMidiInput(midiInputSelect.value);
   });
 
-  midiConnectBtn.addEventListener('click', () => {
-    if (!navigator.requestMIDIAccess) return; // браузер без поддержки MIDI (нужен Chrome, Edge или Opera)
-    if (midiAccess) {           // уже подключено — просто обновляем список входов
+  // Подключение миди (один раз), если браузер умеет; если уже подключено — обновляем список входов
+  let midiRequestPending = false;   // запрос доступа к миди уже отправлен и ещё не отвечен
+  function connectMidi() {
+    if (!navigator.requestMIDIAccess) return;
+    if (midiAccess) {
       refreshMidiInputs();
-      if (!midiProfileConfigured(midiProfileId)) openMidiMenu();   // настроенный профиль — в настройки не кидаем
-      return;
+    } else if (!midiRequestPending) {
+      midiRequestPending = true;
+      navigator.requestMIDIAccess({ sysex: false }).then(access => {
+        midiRequestPending = false;
+        midiAccess = access;
+        midiAccess.onstatechange = () => refreshMidiInputs();
+        refreshMidiInputs();
+      }).catch(() => { midiRequestPending = false; });
     }
-    navigator.requestMIDIAccess({ sysex: false }).then(access => {
-      midiAccess = access;
-      midiAccess.onstatechange = () => refreshMidiInputs();
-      refreshMidiInputs();
-      if (!midiProfileConfigured(midiProfileId)) openMidiMenu();   // настроенный профиль — в настройки не кидаем
-    }).catch(() => {});
-  });
-  midiSettingsBtn.addEventListener('click', () => openMidiMenu());
+  }
+  // Автоматические случаи (вход, выбор миди-профиля): запрашиваем ТОЛЬКО если миди ещё не подключено
+  function ensureMidiConnected() {
+    if (!midiAccess) connectMidi();
+  }
+
+  // "выбор профиля": только открывает меню профилей (подключение миди — кнопкой "подключить миди" в самом меню)
+  midiConnectBtn.addEventListener('click', () => openMidiMenu());
+  // "подключить миди" внутри меню профилей: только подключение / обновление списка входов
+  document.getElementById('midi-menu-connect-btn').addEventListener('click', connectMidi);
+
+  // Главное меню: профиль не выбран — только кнопка "выбор профиля"; выбран — слева от неё список с профилем;
+  // выбор миди-входа под ними — только для миди-профилей (место под ним занято всегда).
+  function updateMainMenuProfileUI() {
+    midiProfileSelect.style.display = midiProfileChosen ? 'block' : 'none';
+    midiPanelEl.classList.toggle('no-profile', !midiProfileChosen);
+    document.getElementById('midi-profile-hint').style.display = 'flex';   // подсказка видна всегда (в конце: как отключить профиль)
+    midiInputWrap.classList.toggle('hide-input', !midiProfileChosen || isKeyboardProfile(midiProfileId));
+  }
+  const updateMidiInputVisibility = updateMainMenuProfileUI;
+  updateMainMenuProfileUI();
+  // при входе с миди-профилем сразу запрашиваем подключение миди
+  if (midiProfileChosen && !isKeyboardProfile(midiProfileId)) ensureMidiConnected();
 
   function onMidiMessage(e) {
     const data = e.data;
@@ -2417,10 +2529,12 @@
     const isCc = command === 0xb0;
     const isPb = command === 0xe0;   // Pitch Bend: data[2] — старшие 7 бит, центр = 64
     if (command !== 0x90 && !isCc && !isPb) return;
+    if (!midiProfileChosen && !midiMapLearn) return;   // "без профиля": миди не отвечает
     const ch = (data[0] & 0x0f) + 1;
 
     // Назначение кнопки: значение 0 (отпускание) не принимаем
     if (midiMapLearn) {
+      if (isKeyboardProfile(midiDraft.profileId)) return;   // в профилях клавиатуры ПК назначаются только клавиши
       if (isPb) {
         // колесо возвращается через середину — малые отклонения не берём
         if (Math.abs(velocity - 64) < 8) return;
@@ -2723,14 +2837,14 @@
   }
 
   // Соответствие физической цифровой клавиши (e.code, не зависит от раскладки)
-  // размеру таблицы: Shift+2..Shift+9 -> 2..9, Shift+0 -> 10.
+  // размеру таблицы: Alt+2..Alt+9 -> 2..9, Alt+0 -> 10.
   const SHIFT_DIGIT_TO_SIZE = {
     Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6,
     Digit7: 7, Digit8: 8, Digit9: 9, Digit0: 10
   };
 
   // Сброс рекорда ОДНОЙ таблицы (размера n) ТОЛЬКО текущего уровня —
-  // Shift+2..Shift+9, Shift+0 (см. обработчик keydown ниже).
+  // Alt+2..Alt+9, Alt+0 (см. обработчик keydown ниже).
   function resetLevelSizeRecord(n) {
     if (!confirm(`Сбросить рекорд таблицы ${n}x${n} уровня "${currentLevel.name}"?`)) return;
     try { localStorage.removeItem(bestKey(n)); } catch (e) {}
@@ -3629,35 +3743,6 @@
   // Для размеров 2x2/3x3/4x4 берутся первые N кодов из первых N рядов
   // (2x2: йц/фы; 3x3: йцу/фыв/ячс; 4x4: йцук/фыва/ячсм/нгшщ) — так же,
   // как уже было устроено для 5x5.
-  const HOTKEY_ROWS = [
-    ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT'],
-    ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'],
-    ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB'],
-    ['KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'],
-    ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon']
-  ];
-
-  function buildGridHotkeys(n) {
-    const map = {};
-    for (let row = 0; row < n; row++) {
-      for (let col = 0; col < n; col++) {
-        map[HOTKEY_ROWS[row][col]] = [row, col];
-      }
-    }
-    return map;
-  }
-
-  const GRID_HOTKEYS_BY_SIZE = {
-    2: buildGridHotkeys(2),
-    3: buildGridHotkeys(3),
-    4: buildGridHotkeys(4),
-    5: buildGridHotkeys(5)
-  };
-
-  function isGridHotkeyActive() {
-    return inGame && !!GRID_HOTKEYS_BY_SIZE[currentSize];
-  }
-
   // Единая проверка Alt: учитывает левый/обычный Alt и правый Alt,
   // который в Windows с некоторыми раскладками приходит как AltGraph (AltGr).
   function isAltModifierPressed(e) {
@@ -3670,24 +3755,17 @@
     }
   }
 
+  // Ответ клавишей на уровне: только в профилях "клавиатура компьютера 1–3"
+  // (клавиша из сетки выбранного размера таблицы; Alt-сочетания не трогаем).
   document.addEventListener('keydown', (e) => {
-    // Alt всегда пропускается дальше (не трогаем клетки) — под Alt теперь
-    // живут функции глаза/инфо (см. ниже), которые могут пересекаться
-    // с этими же физическими клавишами.
-    if (isAltModifierPressed(e)) return;
-    if (isGridHotkeyActive()) {
-      const map = GRID_HOTKEYS_BY_SIZE[currentSize];
-      if (map[e.code]) {
-        e.preventDefault();
-        const [row, col] = map[e.code];
-        const idx = row * currentSize + col;
-        const cell = grid.children[idx];
-        if (cell && cell.classList.contains('cell') && !cell.classList.contains('static-empty')) {
-          cell.click();
-        }
-        return;
-      }
-    }
+    if (!inGame || !midiProfileChosen || !isKeyboardProfile(midiProfileId)) return;   // без профиля клавиши не отвечают
+    if (isAltModifierPressed(e) || e.ctrlKey || e.metaKey) return;
+    const list = midiMaps[midiProfileId].grids[currentSize];
+    if (!list) return;
+    const idx = list.indexOf('k:' + e.code + ':' + (e.shiftKey ? '1' : '0'));
+    if (idx === -1) return;
+    e.preventDefault();
+    handleMidiGridSlot(idx + 1);
   });
 
   // ---------- Tab отключён и в меню, и на уровне: фокус никуда не перескакивает ----------
@@ -3697,9 +3775,9 @@
 
   // ---------- клавиатура ----------
   document.addEventListener('keydown', (e) => {
-    // Shift+2..Shift+9, Shift+0 — сброс рекорда ОДНОЙ таблицы (2х2..9х9, 10х10)
-    // ТОЛЬКО текущего уровня (с подтверждением). Ctrl не нужен и не проверяется.
-    if (e.shiftKey && SHIFT_DIGIT_TO_SIZE[e.code] !== undefined) {
+    // Alt+2..Alt+9, Alt+0 — сброс рекорда ОДНОЙ таблицы (2х2..9х9, 10х10)
+    // ТОЛЬКО текущего уровня (с подтверждением).
+    if (isAltModifierPressed(e) && SHIFT_DIGIT_TO_SIZE[e.code] !== undefined) {
       e.preventDefault();
       resetLevelSizeRecord(SHIFT_DIGIT_TO_SIZE[e.code]);
       return;
@@ -3728,7 +3806,7 @@
       }
     }
 
-    if (e.code === 'KeyN') { // N (англ.) / Т (рус.) — окно ввода таймера обратного отсчёта
+    if (e.code === 'KeyN' && isAltModifierPressed(e)) { // Alt+N (англ.) / Alt+Т (рус.) — окно ввода таймера обратного отсчёта
       e.preventDefault();
       openCountdownInput();
     }
@@ -4013,6 +4091,8 @@
   // при любом разрешении: колонка не выезжает за левый край.
   const MENU_COLUMN_GAP = 16;        // <-- расстояние между колонкой слева и плитками меню (px)
   const MIDI_MENU_COLUMN_GAP = 60;   // <-- то же в меню профилей миди: между профилями и блоком выбора нот
+  const MENU_PANEL_SHIFT_X = 14;     // <-- сдвиг левой колонки меню влево (px), чтобы иконка «i» у «выбор профиля» не заезжала под плитку 4x4
+  const LEVEL_PANEL_DEFAULT_OFFSET_X = -770;   // то же значение, что --level-panel-offset-x в CSS
   const MENU_CENTER_MAX_WIDTH = 1920;   // <-- по центру меню ставится при ширине окна до этого значения включительно; шире — расположение как раньше
   function centerMenuLayout() {
     if (document.body.classList.contains('is-mobile')) return;
@@ -4029,7 +4109,7 @@
       return;
     }
     if (window.innerWidth > MENU_CENTER_MAX_WIDTH) {   // 1921 и шире: прежнее расположение (колонка на -770px от центра, плитки по центру)
-      if (panelEl) panelEl.style.removeProperty('--level-panel-offset-x');
+      if (panelEl) panelEl.style.setProperty('--level-panel-offset-x', (LEVEL_PANEL_DEFAULT_OFFSET_X - MENU_PANEL_SHIFT_X) + 'px');
       document.documentElement.style.removeProperty('--menu-shift-x');
       return;
     }
@@ -4043,7 +4123,7 @@
     const x0 = Math.max(0, (vw - (panelW + gap + gridW)) / 2);       // левый край композиции
     const panelCenter = x0 + panelW / 2;
     const gridCenter = x0 + panelW + gap + gridW / 2;
-    panel.style.setProperty('--level-panel-offset-x', Math.round(panelCenter - vw / 2) + 'px');
+    panel.style.setProperty('--level-panel-offset-x', Math.round(panelCenter - vw / 2 - MENU_PANEL_SHIFT_X) + 'px');
     document.documentElement.style.setProperty('--menu-shift-x', Math.round(gridCenter - vw / 2) + 'px');
   }
   window.addEventListener('resize', centerMenuLayout);
