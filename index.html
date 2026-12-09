@@ -263,6 +263,8 @@
     font-weight: 700;
     color: var(--tile-text);
   }
+  .penalty-row.hint-row { justify-content: flex-start; }   /* галка слева, выбор угла — прижат к правому краю строки */
+  .hint-row .theme-select { display: block; font-size: 15px; flex: none; margin-left: auto; box-sizing: border-box; }
   .theme-row .theme-select { display: block; font-size: 15px; flex: none; margin-left: auto; box-sizing: border-box; }   /* ширина по длине названия; прижат к правому краю строки */
 
   /* ---------- ШТРАФ ЗА ОШИБКУ: галка + поле (секунды) ---------- */
@@ -304,7 +306,7 @@
     transform: rotate(45deg);
   }
   .penalty-check input:focus, .penalty-check input:focus-visible { outline: none; }
-  #penalty-input {
+  #penalty-input, #hint-size-input, #digit-size-input {
     width: 64px;                        /* <-- ширина поля */
     margin: -6px 0;                     /* поле не раздувает высоту строки: расстояние считается по надписи */
     box-sizing: border-box;
@@ -433,12 +435,12 @@
   /* ---------- МЕНЮ МИДИ: стоит на месте кнопок уровней ----------
      Внутри: порт, 4 профиля, кнопки линеек и ячеек, "готово". */
   #midi-profile-menu {
-    --midi-icon-shift: 30px;            /* <-- ширина значка "i" с отступом: на столько "готово" и выбор устройства сдвигаются, чтобы стоять ровно под кнопками профилей */
+    --midi-icon-shift: 0px;            /* <-- ширина значка "i" с отступом: на столько "готово" и выбор устройства сдвигаются, чтобы стоять ровно под кнопками профилей */
     display: none;
     flex-direction: column;
     align-items: center;
     gap: 10px;                          /* <-- расстояние между блоками меню */
-    width: 300px;                       /* <-- ширина колонки профилей */
+    width: 270px;                       /* <-- ширина колонки профилей */
     font-family: 'PT Sans', sans-serif;
     font-weight: 700;
     color: var(--tile-text);
@@ -466,6 +468,21 @@
   /* порт: список входов переезжает сюда, пока открыто меню */
   /* "готово" и выбор устройства выравниваются по кнопкам профилей, а не по колонке вместе со значками "i" */
   #midi-menu-done-btn, #midi-menu-connect-btn { margin-right: var(--midi-icon-shift); }
+  /* под "готово": для миди-профилей — "подключить миди" + выбор входа, для профилей клавиатуры ПК — настройки подсказок клавиш
+     (оба блока лежат в одной ячейке и переключаются через visibility — меню не прыгает) */
+  #midi-menu-extra { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  #midi-menu-conn, #midi-menu-kbd { min-width: 0; }
+  #midi-menu-conn, #midi-menu-kbd { display: flex; flex-direction: column; align-items: stretch; }
+  /* если настройки не помещаются под плитками профилей — они уезжают вправо от квадратов (JS: placeMidiSettings) */
+  #midi-map-panel { position: relative; }
+  #midi-menu-kbd.side { position: absolute; left: calc(100% + 24px); top: 0; width: 270px; padding-top: 0; }
+  #midi-menu-connect-btn { height: 60px; }   /* <-- высота кнопки «подключить миди» (как у плиток профилей) */
+  #midi-menu-conn { gap: 10px; width: 100%; }   /* <-- расстояние между «подключить миди» и выбором миди-входа */
+  #midi-menu-kbd { gap: 10px; padding: 6px 0 0 0; box-sizing: border-box; font-size: 14px; }
+  #midi-menu-kbd #hint-row .penalty-check { flex: none; white-space: nowrap; }
+  #midi-menu-kbd .penalty-row, #midi-menu-kbd .penalty-text, #midi-menu-kbd .hint-row .theme-select, #midi-menu-kbd .penalty-check { font-size: 13px; }
+  #midi-menu-kbd .hint-row .theme-select { padding-left: 4px; padding-right: 2px; }
+  #midi-menu-kbd .hint-row .theme-select { flex: 0 1 auto; min-width: 0; }
   #midi-menu-port { min-height: 30px; display: flex; justify-content: center; width: 100%; box-sizing: border-box; padding-right: var(--midi-icon-shift); }
   #midi-menu-port .midi-select { max-width: 100%; }
 
@@ -477,7 +494,9 @@
     width: 100%;
   }
 
-  #midi-profile-menu .level-item { width: 100%; }
+  #midi-profile-menu .level-item { width: 100%; position: relative; }
+  /* значок "i" миди-профилей — слева от кнопки (не занимает места в колонке) */
+  #midi-profile-menu .level-info-icon { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin: 0 10px 0 0; }
   #midi-profile-menu [data-midi-profile^="k"] { font-size: 20px; white-space: nowrap; }   /* <-- шрифт названий «клавиатура компьютера 1–3» (чтобы помещались в кнопку) */
 
   #midi-profile-menu .level-tile {
@@ -594,7 +613,7 @@
   }
 
   .midi-slot-num {
-    font-size: 17px;                    /* <-- размер номера в квадрате */
+    font-size: 22px;                    /* <-- размер номера в квадрате */
     line-height: 1;
   }
 
@@ -668,14 +687,23 @@
     width: 100%;
   }
   #midi-map-grid .midi-map-slot { font-size: 11px; padding: 2px 1px 3px; }
-  #midi-map-grid .midi-slot-num { font-size: 13px; }
+  #midi-map-grid .midi-slot-num { font-size: 17px; }   /* <-- размер номера ячейки в профилях (сетки 4x4 и больше) */
   #midi-map-grid .midi-slot-label { font-size: 11px; }
-  #midi-map-grid.size-2 .midi-slot-num, #midi-map-grid.size-3 .midi-slot-num { font-size: 17px; }
+  #midi-map-grid.size-2 .midi-slot-num { font-size: 56px; }   /* <-- размер номера ячейки для 2x2 */
+  #midi-map-grid.size-3 .midi-slot-num { font-size: 42px; }   /* <-- размер номера ячейки для 3x3 */
+  #midi-map-grid.size-4 .midi-slot-num { font-size: 30px; }   /* <-- размер номера ячейки для 4x4 */
+  #midi-map-grid.size-5 .midi-slot-num { font-size: 24px; }   /* <-- размер номера ячейки для 5x5 */
+  #midi-map-grid.size-6 .midi-slot-num { font-size: 20px; }   /* <-- размер номера ячейки для 6x6 */
   #midi-map-grid.size-2 .midi-slot-label, #midi-map-grid.size-3 .midi-slot-label { font-size: 13px; }
   #midi-map-grid.size-8 .midi-slot-label, #midi-map-grid.size-9 .midi-slot-label,
   #midi-map-grid.size-10 .midi-slot-label { font-size: 9px; }
-  #midi-map-grid .midi-slot-range input { width: 42%; min-width: 0; font-size: 10px; }
-  #midi-map-grid .midi-slot-range { width: 100%; justify-content: center; font-size: 10px; }
+  /* миди 1 и 2: поля «от – до» (велосити) сразу под нотой, обычного размера; нота + поля стоят по центру квадрата */
+  #midi-map-grid .midi-slot-label { flex: 0 0 auto; margin-top: auto; }
+  #midi-map-grid .midi-map-slot.no-range .midi-slot-label { margin-bottom: auto; }
+  #midi-map-grid .midi-slot-range { flex: 0 0 auto; margin-bottom: auto; margin-top: 4px; width: 100%; justify-content: center; font-size: 13px; }
+  #midi-map-grid .midi-slot-range input { width: 42%; min-width: 0; max-width: 44px; font-size: 13px; padding: 3px 0; }   /* <-- размер полей велосити */
+  #midi-map-grid.size-8 .midi-slot-range input, #midi-map-grid.size-9 .midi-slot-range input,
+  #midi-map-grid.size-10 .midi-slot-range input { font-size: 11px; padding: 2px 0; }
 
   #midi-map-status {
     min-height: 22px;
@@ -975,6 +1003,32 @@
   .cell.static-empty {
     cursor: default;
   }
+
+  /* Подсказка горячей клавиши в углу клетки (галка "подсказки клавиш"; угол — выпадашка рядом) */
+  .cell[data-hint]::after {
+    content: attr(data-hint);
+    position: absolute;
+    font-size: var(--hint-size, 0.3em);   /* <-- размер подсказки по умолчанию (от размера цифры в клетке, меняется вместе с масштабом таблицы); обычно задаётся полем «размер шрифта подсказок» в меню */
+    font-weight: 700;
+    line-height: 1;
+    opacity: 0.75;               /* <-- яркость подсказки */
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  /* подсказка клавиши в углу квадрата назначения (меню профилей): размер в px задаётся из JS — такой же, как будет на уровне */
+  .midi-map-slot { position: relative; }
+  .midi-map-slot[data-hint]::after {
+    content: attr(data-hint); position: absolute;
+    font-size: var(--hint-px, 12px); font-weight: 700; line-height: 1; opacity: 0.75; pointer-events: none; white-space: nowrap;
+  }
+  .midi-map-slot[data-hint-corner="tl"]::after { top: max(3px, 0.4em); left: max(3px, 0.4em); }
+  .midi-map-slot[data-hint-corner="tr"]::after { top: max(3px, 0.4em); right: max(3px, 0.4em); }
+  .midi-map-slot[data-hint-corner="bl"]::after { bottom: max(3px, 0.4em); left: max(3px, 0.4em); }
+  .midi-map-slot[data-hint-corner="br"]::after { bottom: max(3px, 0.4em); right: max(3px, 0.4em); }
+  #grid[data-hint-corner="tl"] .cell::after { top: max(3px, 0.4em); left: max(3px, 0.4em); }
+  #grid[data-hint-corner="tr"] .cell::after { top: max(3px, 0.4em); right: max(3px, 0.4em); }
+  #grid[data-hint-corner="bl"] .cell::after { bottom: max(3px, 0.4em); left: max(3px, 0.4em); }
+  #grid[data-hint-corner="br"] .cell::after { bottom: max(3px, 0.4em); right: max(3px, 0.4em); }
 
   /* Амплитуда тряски при неверном клике — меняйте px-значения ниже. */
   @keyframes shake-x {
@@ -1349,9 +1403,37 @@
           <div class="level-item"><button class="level-tile" data-midi-profile="p3">миди 1</button><span class="level-info-icon" data-midi-info="p3">i</span></div>
           <div class="level-item"><button class="level-tile" data-midi-profile="p4">миди 2</button><span class="level-info-icon" data-midi-info="p4">i</span></div>
         </div>
+        <div id="midi-menu-extra">
+          <div id="midi-menu-kbd">
+        <div class="penalty-row hint-row" id="hint-row">
+            <label class="penalty-check"><input type="checkbox" id="hint-check"><span>подсказки клавиш</span></label>
+            <select class="midi-select theme-select" id="hint-corner-select">
+          <option value="tl">слева сверху</option>
+          <option value="tr">справа сверху</option>
+          <option value="bl">слева снизу</option>
+          <option value="br">справа снизу</option>
+            </select>
+      </div>
+          <div class="penalty-row hint-row" id="hint-row2">
+            <label class="penalty-check"><input type="checkbox" id="hint-hide-check"><span>скрывать подсказку клавиши после ответа</span></label>
+      </div>
+          <div class="penalty-row hint-row" id="hint-row0">
+            <span class="penalty-text">размер шрифта цифр</span>
+            <input type="text" inputmode="decimal" id="digit-size-input" value="50" title="размер цифр в клетках, % от меньшей стороны клетки (1–100); по умолчанию 50" autocomplete="off">
+            <span class="penalty-text">%</span>
+      </div>
+          <div class="penalty-row hint-row" id="hint-row3">
+            <span class="penalty-text">размер шрифта подсказок</span>
+            <input type="text" inputmode="decimal" id="hint-size-input" value="30" title="размер в % от размера цифры в клетке (1–100); меняется вместе с масштабом таблицы" autocomplete="off">
+            <span class="penalty-text">%</span>
+      </div>
+          </div>
+        </div>
         <button class="midi-connect-btn" id="midi-menu-done-btn">готово</button>
-        <button class="midi-connect-btn" id="midi-menu-connect-btn">подключить миди</button>
-        <div id="midi-menu-port"></div>
+        <div id="midi-menu-conn">
+          <button class="midi-connect-btn" id="midi-menu-connect-btn">подключить миди</button>
+          <div id="midi-menu-port"></div>
+        </div>
       </div>
       <div id="settings-block">
       <div class="theme-row" id="theme-row"></div>
@@ -1385,15 +1467,15 @@
     <div id="midi-map-panel">
       <div id="midi-map-lines">
       <div class="midi-map-head">
-        <span>сверху вниз</span>
-        <button class="midi-learn-btn" data-map-clear="rows">очистить</button>
-      </div>
-      <div class="midi-map-slots" id="midi-map-rows"></div>
-      <div class="midi-map-head">
         <span>слева направо</span>
         <button class="midi-learn-btn" data-map-clear="cells">очистить</button>
       </div>
       <div class="midi-map-slots" id="midi-map-cells"></div>
+      <div class="midi-map-head">
+        <span>сверху вниз</span>
+        <button class="midi-learn-btn" data-map-clear="rows">очистить</button>
+      </div>
+      <div class="midi-map-slots" id="midi-map-rows"></div>
       </div>
       <div id="midi-map-gridbox">
         <div class="midi-grid-sizes" id="midi-grid-sizes">
@@ -1846,6 +1928,60 @@
   themeSelect.addEventListener('change', () => applyTheme(themeSelect.value));
   themeRow.append(themeLabel, themeSelect);
 
+  // Подсказки клавиш в углу клеток (для профилей «клавиатура компьютера»)
+  const hintCheck = document.getElementById('hint-check');
+  const hintCornerSelect = document.getElementById('hint-corner-select');
+  try {
+    hintCheck.checked = localStorage.getItem('schulte-key-hints-on') === '1';
+    const savedCorner = localStorage.getItem('schulte-key-hints-corner');
+    if (['tl', 'tr', 'bl', 'br'].indexOf(savedCorner) !== -1) hintCornerSelect.value = savedCorner;
+  } catch (e) {}
+  hintCheck.addEventListener('change', () => {
+    try { localStorage.setItem('schulte-key-hints-on', hintCheck.checked ? '1' : '0'); } catch (e) {}
+    hintCheck.blur();
+  });
+  const hintHideCheck = document.getElementById('hint-hide-check');   // скрывать подсказку клетки после правильного ответа
+  const hintSizeInput = document.getElementById('hint-size-input');   // размер шрифта подсказок, % от цифры в клетке (1–100)
+  try {
+    hintHideCheck.checked = localStorage.getItem('schulte-key-hints-hide') === '1';
+    const savedHintSize = localStorage.getItem('schulte-key-hints-size');
+    if (savedHintSize !== null) hintSizeInput.value = savedHintSize;
+  } catch (e) {}
+  hintHideCheck.addEventListener('change', () => {
+    try { localStorage.setItem('schulte-key-hints-hide', hintHideCheck.checked ? '1' : '0'); } catch (e) {}
+    hintHideCheck.blur();
+  });
+  hintSizeInput.addEventListener('input', () => {
+    try { localStorage.setItem('schulte-key-hints-size', hintSizeInput.value); } catch (e) {}
+  });
+  hintSizeInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();   // горячие клавиши (в т.ч. цифры меню) не должны срабатывать при вводе числа
+    if (e.key === 'Enter') hintSizeInput.blur();
+  });
+  const digitSizeInput = document.getElementById('digit-size-input');   // размер цифр в клетках, % от меньшей стороны клетки (1–100, по умолчанию 50)
+  try {
+    const savedDigit = localStorage.getItem('schulte-digit-size');
+    if (savedDigit !== null) digitSizeInput.value = savedDigit;
+  } catch (e) {}
+  function digitFrac() {
+    const v = parseFloat(String(digitSizeInput.value).replace(',', '.'));
+    return ((isFinite(v) && v > 0) ? Math.min(Math.max(v, 1), 100) : 50) / 100;
+  }
+  digitSizeInput.addEventListener('input', () => {
+    try { localStorage.setItem('schulte-digit-size', digitSizeInput.value); } catch (e) {}
+  });
+  digitSizeInput.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') digitSizeInput.blur();
+  });
+  function hintSizeEm() {
+    const v = parseFloat(String(hintSizeInput.value).replace(',', '.'));
+    return ((isFinite(v) && v > 0) ? Math.min(Math.max(v, 1), 100) : 30) / 100 + 'em';   // 1–100 % от цифры в клетке, по умолчанию 30
+  }
+  hintCornerSelect.addEventListener('change', () => {
+    try { localStorage.setItem('schulte-key-hints-corner', hintCornerSelect.value); } catch (e) {}
+  });
+
   function updateActiveThemeButton() {
     themeSelect.value = currentTheme;
   }
@@ -2013,6 +2149,32 @@
     return KEY_RU[code] ? KEY_RU[code] + ' (' + base + ')' : base;
   }
 
+  // Короткая подсказка для угла клетки: русская буква (или цифра/символ), с Shift — со значком ⇧
+  function keyHintText(code) {
+    const kp = code.split(':');
+    const c = kp[1];
+    const t = KEY_RU[c] || (/^Key[A-Z]$/.test(c) ? c.slice(3) : /^Digit\d$/.test(c) ? c.slice(5) : (KEY_SYMBOL[c] || c.replace(/^Numpad/, '')));
+    return (kp[2] === '1' ? '⇧' : '') + t;
+  }
+
+  // Текст подсказки на клетке: клавиша ПК или нота / CC / Pitch Bend (+ диапазон, если он не весь 0–127)
+  function hintTextForCode(code) {
+    if (!code) return '';
+    if (code[0] === 'k') return keyHintText(code);
+    const c = parseMidiCode(code);
+    const base = c.type === 'c' ? 'CC' + c.num : c.type === 'p' ? 'PB' : midiNoteName(c.num);
+    return base + ((c.min > 0 || c.max < 127) ? ' ' + c.min + '–' + c.max : '');
+  }
+  // Подсказка для клетки с индексом i на таблице n×n выбранного профиля
+  function hintForCell(profileId, maps, n, i) {
+    const m = maps[profileId];
+    if (!m) return '';
+    if (isGridProfile(profileId)) return hintTextForCode(m.grids[n] && m.grids[n][i]);
+    const r = m.rows[Math.floor(i / n)], c = m.cells[i % n];
+    if (!r || !c) return '';   // для клетки нет полного набора (и линейка, и ячейка) — подсказку не показываем
+    return hintTextForCode(r) + ' / ' + hintTextForCode(c);
+  }
+
   function midiCodeLabel(code) {
     if (code[0] === 'k') {
       const kp = code.split(':');
@@ -2118,6 +2280,53 @@
   }
   buildMidiGrid();
 
+  // Подсказки клавиш прямо на квадратах назначения (меню профилей). Размер — в тех же пропорциях, что на уровне:
+  // на уровне цифра = половина клетки, подсказка = заданный % от цифры → здесь то же от размера самого квадрата.
+  const hintHiddenSquares = new Set();   // квадраты, у которых подсказка «скрыта» нажатием (показ работы галки «скрывать…»)
+  function updateHintPreview() {
+    if (!midiDraft) return;
+    const gridMode = isGridProfile(midiDraft.profileId);
+    const on = gridMode && hintCheck.checked;
+    const list = gridMode ? (midiList(midiDraft.maps[midiDraft.profileId], 'grid', midiGridSize) || []) : [];
+    const frac = parseFloat(hintSizeEm());   // доля от цифры (0.01–1)
+    const dfrac = digitFrac();               // размер цифры: доля от стороны клетки
+    midiMapSlotEls.grid.forEach((el, i) => {
+      const code = list[i];
+      const w = el.getBoundingClientRect().width;
+      const px = Math.max(1, w * dfrac * frac);
+      // подпись выбранной кнопки — в той же пропорции, что цифра в клетке на уровне (но чтобы самое длинное слово влезало)
+      const lblEl = el._parts && el._parts.labelEl;
+      if (lblEl && w > 0) {
+        const txt = lblEl.textContent || '';
+        const words = txt.split(/\s+/).filter(Boolean);
+        const maxW = Math.max(1, ...words.map(x => x.length));
+        const lines = Math.max(1, words.length);   // в худшем случае каждое слово на своей строке
+        const fit = Math.min(w * 0.9 / (maxW * 0.62), el.getBoundingClientRect().height * 0.4 / (lines * 1.2));
+        lblEl.style.fontSize = Math.max(6, Math.min(w * dfrac, fit)) + 'px';
+      }
+      if (on && code && !(hintHideCheck.checked && hintHiddenSquares.has(i))) {
+        el.dataset.hint = hintTextForCode(code);
+        el.dataset.hintCorner = hintCornerSelect.value;
+        el.style.setProperty('--hint-px', px + 'px');
+      } else {
+        delete el.dataset.hint;
+      }
+    });
+  }
+  // нажатие на квадрат при включённой «скрывать подсказку…» прячет его подсказку (как после правильного ответа), ещё раз — возвращает
+  midiMapPanel.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('.midi-map-slot');
+    const i = el ? midiMapSlotEls.grid.indexOf(el) : -1;
+    if (i === -1 || !hintHideCheck.checked || !hintCheck.checked) return;
+    if (hintHiddenSquares.has(i)) hintHiddenSquares.delete(i); else hintHiddenSquares.add(i);
+    updateHintPreview();
+  });
+  window.addEventListener('resize', updateHintPreview);
+  new ResizeObserver(() => updateHintPreview()).observe(document.getElementById('midi-map-grid'));   // размер квадратов меняется с размером таблицы
+  [hintCheck, hintCornerSelect, hintHideCheck, hintSizeInput, digitSizeInput].forEach(el => {
+    el.addEventListener((el === hintSizeInput || el === digitSizeInput) ? 'input' : 'change', () => { hintHiddenSquares.clear(); updateHintPreview(); });
+  });
+
   function renderMidiMap() {
     if (!midiDraft) return;
     const map = midiDraft.maps[midiDraft.profileId];
@@ -2129,11 +2338,12 @@
         const code = midiList(map, group, midiGridSize)[i];
         const parts = el._parts;
         parts.numEl.textContent = i + 1;
+        el.classList.toggle('no-range', !code || code[0] === 'k');
         el.classList.toggle('listening',
           !!midiMapLearn && midiMapLearn.group === group && midiMapLearn.index === i);
         el.classList.toggle('midi-overlap', midiSlotOverlaps(map, group, i));
         if (!code) {
-          parts.labelEl.textContent = '—';
+          parts.labelEl.textContent = '';
           parts.rangeEl.style.display = 'none';
           return;
         }
@@ -2151,6 +2361,7 @@
     } else {
       midiMapStatus.textContent = '';
     }
+    updateHintPreview();
   }
 
   // Правка диапазона вручную: значения 0–127, "от" не больше "до"
@@ -2177,6 +2388,21 @@
     renderMidiMap();
   }
 
+  // Настройки (галки, углы, размеры) — под плитками профилей; если не помещаются по высоте — правее квадратов
+  function placeMidiSettings() {
+    const kbd = document.getElementById('midi-menu-kbd');
+    const extra = document.getElementById('midi-menu-extra');
+    if (!midiDraft) return;
+    kbd.classList.remove('side');
+    if (kbd.parentNode !== extra) extra.appendChild(kbd);
+    const done = document.getElementById('midi-menu-conn');
+    if (done.getBoundingClientRect().bottom > window.innerHeight - 8) {
+      kbd.classList.add('side');
+      midiMapPanel.appendChild(kbd);
+    }
+  }
+  window.addEventListener('resize', () => { if (midiDraft) { placeMidiSettings(); updateHintPreview(); } });
+
   function renderMidiProfileMenu() {
     midiProfileBtns.forEach(btn => {
       btn.classList.toggle('active', !!midiDraft && btn.dataset.midiProfile === midiDraft.profileId);
@@ -2184,8 +2410,11 @@
     // для профилей «клавиатура компьютера» кнопка "подключить миди" и выбор миди-входа не нужны
     const showMidiConn = !!midiDraft && !isKeyboardProfile(midiDraft.profileId);
     // прячем через visibility, чтобы место оставалось занятым и меню не прыгало вверх-вниз
-    document.getElementById('midi-menu-connect-btn').style.visibility = showMidiConn ? '' : 'hidden';
-    midiMenuPort.style.visibility = showMidiConn ? '' : 'hidden';
+    document.getElementById('midi-menu-conn').style.visibility = showMidiConn ? '' : 'hidden';
+    document.getElementById('midi-menu-kbd').style.visibility = midiDraft ? '' : 'hidden';
+    placeMidiSettings();
+    hintHiddenSquares.clear();
+    updateHintPreview();
   }
 
   // Открывается сразу в сохранённом профиле (по умолчанию — "миди клавиатура 1")
@@ -2248,6 +2477,7 @@
       code = old;
     }
     list[index] = code;
+    hintHiddenSquares.delete(index);   // у только что назначенного квадрата подсказка снова видна
     // Повтор (пересекающийся диапазон) — квадрат красный, остаёмся на нём: исправить
     // можно другой кнопкой или полями "от – до". На соседний переходим, только если всё верно.
     if (midiSlotOverlaps(map, group, index)) {
@@ -2307,6 +2537,7 @@
 
   function closeMidiSelectPopup() {
     midiSelectPopup.classList.remove('show');
+    midiInfoBackdrop.classList.remove('show');
     if (midiSelectPopupFor) midiSelectPopupFor.blur();
     midiSelectPopupFor = null;
   }
@@ -2338,9 +2569,10 @@
     const below = window.innerHeight - r.bottom - 8;
     midiSelectPopup.style.top = (below >= h || below >= r.top ? r.bottom + 4 : Math.max(4, r.top - h - 4)) + 'px';
     midiSelectPopupFor = sel;
+    if (sel === midiInputSelect) midiInfoBackdrop.classList.add('show');   // затемнение остального, как у картинки профиля
   }
 
-  [midiInputSelect, midiProfileSelect, themeSelect].forEach(sel => {
+  [midiInputSelect, midiProfileSelect, themeSelect, hintCornerSelect].forEach(sel => {
     sel.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();   // системный список не открываем
@@ -2655,24 +2887,27 @@
 
   // Общая логика выбора для обоих режимов (0 / undefined — не та группа)
   function selectMidi(row, cell) {
-    if (row) {
-      if (row <= currentSize) {
-        midiSelectedRow = row;   // последняя нажатая линейка побеждает
-        midiSelectedCell = 0;    // порядок строгий: сначала линейка, потом ячейка
-      }
+    // Пара нажатий: первая кнопка запоминается, вторая проверяется. Линейка + ячейка (в любом порядке) — клик по клетке;
+    // две линейки или две ячейки подряд — ошибка (клетки трясутся, ошибка засчитывается).
+    const isRow = !!row;
+    const val = row || cell;
+    if (!val || val > currentSize) return;
+    const pendRow = midiSelectedRow, pendCell = midiSelectedCell;
+    if (!pendRow && !pendCell) {
+      if (isRow) midiSelectedRow = val; else midiSelectedCell = val;
       return;
     }
-
-    if (cell) {
-      if (cell <= currentSize) midiSelectedCell = cell; // последняя нажатая ячейка побеждает
-    } else {
+    midiSelectedRow = 0;
+    midiSelectedCell = 0;
+    if ((isRow && pendRow) || (!isRow && pendCell)) {   // обе кнопки одной группы — неверный ответ
+      mistakes++;
+      grid.querySelectorAll('.cell:not(.static-empty)').forEach(c => {
+        if (currentLevel.colorFeedback) flashCell(c, 'flash-wrong', FLASH_WRONG_DURATION_MS);
+        else { c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); }
+      });
       return;
     }
-
-    if (midiSelectedRow && midiSelectedCell) {
-      clickCellByRowCol(midiSelectedRow, midiSelectedCell);
-      midiSelectedCell = 0;   // линейка остаётся выбранной — дальше хватит одной ноты ячейки
-    }
+    clickCellByRowCol(isRow ? val : pendRow, isRow ? pendCell : val);
   }
 
   function clickCellByRowCol(row, col) {
@@ -2977,7 +3212,7 @@
 
     const cellW = (size - COL_GAP * (currentSize - 1)) / currentSize;
     const cellH = (size - ROW_GAP * (currentSize - 1)) / currentSize;
-    currentFontSize = Math.min(cellW, cellH) * 0.5;
+    currentFontSize = Math.min(cellW, cellH) * digitFrac();
     grid.querySelectorAll('.cell').forEach(c => {
       c.style.fontSize = currentFontSize + 'px';
     });
@@ -3007,6 +3242,9 @@
     grid.style.rowGap = ROW_GAP + 'px';
 
     const centerIndex = hasGap ? Math.floor((n * n) / 2) : -1;
+    const keyHintsOn = hintCheck.checked && midiProfileChosen && midiProfileId !== 'none';
+    grid.dataset.hintCorner = hintCornerSelect.value;
+    grid.style.setProperty('--hint-size', hintSizeEm());
 
     let numIdx = 0;
     for (let i = 0; i < n * n; i++) {
@@ -3027,6 +3265,11 @@
         if (!currentLevel.clickAnywhere) {
           cell.addEventListener('click', () => handleCellClick(cell, ord));
         }
+      }
+      // подсказка горячей клавиши в углу клетки (галка включена и выбран профиль «клавиатура компьютера»)
+      if (keyHintsOn) {
+        const hintStr = hintForCell(midiProfileId, midiMaps, n, i);
+        if (hintStr) cell.dataset.hint = hintStr;
       }
       grid.appendChild(cell);
     }
@@ -3286,6 +3529,7 @@
     }
 
     cell.dataset.cleared = '1';
+    if (hintHideCheck.checked) delete cell.dataset.hint;   // подсказка клавиши после правильного ответа скрывается
 
     if (currentLevel.revealDigit) {
       // Уровни 13-16: цифра была спрятана после фазы запоминания —
@@ -3783,6 +4027,18 @@
       return;
     }
 
+    // В главном меню цифры 2…9 и 0 (=10) открывают таблицу 2x2…9x9 и 10x10 (верхний ряд и цифровой блок)
+    if (!inGame && !midiDraft && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey &&
+        !infoOverlay.classList.contains('show') && !countdownInputOverlay.classList.contains('show') &&
+        !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) {
+      const sizeByDigit = SHIFT_DIGIT_TO_SIZE[e.code] || SHIFT_DIGIT_TO_SIZE[e.code.replace(/^Numpad/, 'Digit')];
+      if (sizeByDigit) {
+        e.preventDefault();
+        startGame(sizeByDigit);
+        return;
+      }
+    }
+
     if (e.code === 'KeyR' && !inGame) { // R (англ.) / К (рус.) — показать рекорды под плитками, пока зажата. Работает ТОЛЬКО в меню; на уровне эта же клавиша жмёт клетку (см. блок горячих клавиш таблицы выше).
       e.preventDefault();
       clearImprovement(); // R убирает показ улучшения, дальше виден уже новый рекорд
@@ -3863,6 +4119,13 @@
     if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') {
       e.preventDefault();
       scale = +(scale + 0.1).toFixed(2);
+      saveScale(currentSize, scale);
+      resizeGrid();
+      return;
+    }
+    if ((e.code === 'Minus' || e.code === 'NumpadSubtract') && e.shiftKey) {   // Shift + минус — сброс размера ячеек до стандартного
+      e.preventDefault();
+      scale = 1;
       saveScale(currentSize, scale);
       resizeGrid();
       return;
