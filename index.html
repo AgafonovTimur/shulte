@@ -2283,6 +2283,43 @@
   // Подсказки клавиш прямо на квадратах назначения (меню профилей). Размер — в тех же пропорциях, что на уровне:
   // на уровне цифра = половина клетки, подсказка = заданный % от цифры → здесь то же от размера самого квадрата.
   const hintHiddenSquares = new Set();   // квадраты, у которых подсказка «скрыта» нажатием (показ работы галки «скрывать…»)
+  // Размер подписи (нота / клавиша) и полей велосити «от – до» в квадрате назначения — от размера самого квадрата
+  function sizeSlotText(el, w, dfrac) {
+    // подпись выбранной кнопки — в той же пропорции, что цифра в клетке на уровне (но чтобы самое длинное слово влезало)
+    const lblEl = el._parts && el._parts.labelEl;
+    if (lblEl && w > 0) {
+      const txt = lblEl.textContent || '';
+      const words = txt.split(/\s+/).filter(Boolean);
+      const maxW = Math.max(1, ...words.map(x => x.length));
+      const lines = Math.max(1, words.length);   // в худшем случае каждое слово на своей строке
+      const fit = Math.min(w * 0.9 / (maxW * 0.62), el.getBoundingClientRect().height * 0.4 / (lines * 1.2));
+      let lblPx = Math.max(6, Math.min(w * dfrac, fit));
+      // поля велосити «от – до» (миди 1 и 2): шрифт как у подписи, но чтобы «127» влезало в поле (поле = 42% ширины квадрата)
+      const rng = el._parts.rangeEl;
+      if (rng) {
+        const h = el.getBoundingClientRect().height;
+        let rngPx = Math.min(lblPx, (w * 0.42 - 6) / (3 * 0.6), h * 0.18);
+        // если номер + подпись + поля не помещаются в квадрат (мелкие квадраты) — подпись и поля уменьшаются вместе
+        if (rng.style.display !== 'none') {
+          const room = h - el._parts.numEl.getBoundingClientRect().height - 14;   // минус отступы квадрата и над полями
+          const need = lblPx * 1.2 + rngPx * 1.6;
+          if (need > room && room > 0) { const k = room / need; lblPx = Math.max(6, lblPx * k); rngPx = rngPx * k; }
+        }
+        rngPx = Math.max(7, rngPx);
+        rng.style.fontSize = rngPx + 'px';
+        rng.style.width = '100%';
+        rng.style.justifyContent = 'center';
+        [el._parts.minInp, el._parts.maxInp].forEach(inp => {
+          inp.style.width = '42%';
+          inp.style.minWidth = '0';
+          inp.style.fontSize = rngPx + 'px';
+          inp.style.maxWidth = 'none';
+          inp.style.padding = Math.round(rngPx * 0.2) + 'px 0';
+        });
+      }
+      lblEl.style.fontSize = lblPx + 'px';
+    }
+  }
   function updateHintPreview() {
     if (!midiDraft) return;
     const gridMode = isGridProfile(midiDraft.profileId);
@@ -2290,20 +2327,13 @@
     const list = gridMode ? (midiList(midiDraft.maps[midiDraft.profileId], 'grid', midiGridSize) || []) : [];
     const frac = parseFloat(hintSizeEm());   // доля от цифры (0.01–1)
     const dfrac = digitFrac();               // размер цифры: доля от стороны клетки
+    // миди клавиатура 1 и 2 (линейки «слева направо» / «сверху вниз»): подписи и поля велосити тоже от размера квадрата
+    if (!gridMode) ['rows', 'cells'].forEach(group => midiMapSlotEls[group].forEach(el => sizeSlotText(el, el.getBoundingClientRect().width, dfrac)));
     midiMapSlotEls.grid.forEach((el, i) => {
       const code = list[i];
       const w = el.getBoundingClientRect().width;
       const px = Math.max(1, w * dfrac * frac);
-      // подпись выбранной кнопки — в той же пропорции, что цифра в клетке на уровне (но чтобы самое длинное слово влезало)
-      const lblEl = el._parts && el._parts.labelEl;
-      if (lblEl && w > 0) {
-        const txt = lblEl.textContent || '';
-        const words = txt.split(/\s+/).filter(Boolean);
-        const maxW = Math.max(1, ...words.map(x => x.length));
-        const lines = Math.max(1, words.length);   // в худшем случае каждое слово на своей строке
-        const fit = Math.min(w * 0.9 / (maxW * 0.62), el.getBoundingClientRect().height * 0.4 / (lines * 1.2));
-        lblEl.style.fontSize = Math.max(6, Math.min(w * dfrac, fit)) + 'px';
-      }
+      sizeSlotText(el, w, dfrac);
       if (on && code && !(hintHideCheck.checked && hintHiddenSquares.has(i))) {
         el.dataset.hint = hintTextForCode(code);
         el.dataset.hintCorner = hintCornerSelect.value;
@@ -2332,6 +2362,7 @@
     const map = midiDraft.maps[midiDraft.profileId];
     const gridMode = isGridProfile(midiDraft.profileId);
     midiMapPanel.classList.toggle('grid-mode', gridMode);
+    fitMidiGridPanel();
     MIDI_GRID_SIZES.forEach(n => midiGridSizeBtns[n].classList.toggle('active', n === midiGridSize));
     (gridMode ? ['grid'] : ['rows', 'cells']).forEach(group => {
       midiMapSlotEls[group].forEach((el, i) => {
@@ -2401,7 +2432,27 @@
       midiMapPanel.appendChild(kbd);
     }
   }
-  window.addEventListener('resize', () => { if (midiDraft) { placeMidiSettings(); updateHintPreview(); } });
+  // Сетка квадратов в профилях с сеткой (клавиатура компьютера 1–3, миди 1 и 2): размер по окну —
+  // как можно больше по высоте экрана, но не меньше прежних 600px; по ширине оставляет место под колонку профилей слева
+  const MIDI_GRID_MIN_WIDTH = 600;     // <-- минимальная ширина блока с квадратами (как было раньше)
+  const MIDI_GRID_SCREEN_MARGIN = 24;  // <-- отступ от верхнего и нижнего края экрана (px, в сумме)
+  function fitMidiGridPanel() {
+    const gridEl = document.getElementById('midi-map-grid');
+    if (!midiDraft || !midiMapPanel.classList.contains('grid-mode') || document.body.classList.contains('is-mobile')) {
+      midiMapPanel.style.width = '';
+      midiMapPanel.style.maxWidth = '';
+      return;
+    }
+    const vw = document.documentElement.clientWidth;
+    const side = document.getElementById('level-panel');
+    const sideW = (side ? side.offsetWidth : 270) + 60 + 48;   // колонка профилей + промежуток + значки «i» и край
+    const otherH = midiMapPanel.offsetHeight - gridEl.offsetHeight;   // кнопки размеров и прочее над/под сеткой
+    const w = Math.floor(Math.min(vw - 2 * sideW, window.innerHeight - otherH - MIDI_GRID_SCREEN_MARGIN));
+    midiMapPanel.style.width = Math.max(MIDI_GRID_MIN_WIDTH, w) + 'px';
+    midiMapPanel.style.maxWidth = 'none';
+    try { centerMenuLayout(); } catch (e) {}
+  }
+  window.addEventListener('resize', () => { if (midiDraft) { fitMidiGridPanel(); placeMidiSettings(); updateHintPreview(); } });
 
   function renderMidiProfileMenu() {
     midiProfileBtns.forEach(btn => {
