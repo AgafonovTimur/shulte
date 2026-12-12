@@ -970,6 +970,9 @@
 
   /* Сетка позиционируется абсолютно и центрируется относительно центра экрана,
      поэтому при изменении масштаба (+/-) она растёт/уменьшается именно из центра. */
+  /* плавное изменение размера таблицы при F11 / смене размера окна (класс вешается только на время пересчёта) */
+  #grid-wrap.relayout-anim { transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), height 0.45s cubic-bezier(0.22, 1, 0.36, 1); }   /* <-- время и кривая анимации */
+  #grid-wrap.relayout-anim .cell { transition: font-size 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   #grid-wrap {
     position: absolute;
     top: 50%;
@@ -3268,6 +3271,22 @@
       c.style.fontSize = currentFontSize + 'px';
     });
   }
+
+  // При смене размера окна (F11 — полный экран, ручной ресайз) размер квадратов пересчитывается заново,
+  // с небольшой задержкой, чтобы дождаться конца анимации перехода в полный экран
+  let relayoutTimer = null, relayoutAnimTimer = null;
+  window.addEventListener('resize', () => {
+    if (gameScreen.style.display === 'none' || !currentSize) return;
+    clearTimeout(relayoutTimer);
+    relayoutTimer = setTimeout(() => {
+      if (gameScreen.style.display === 'none') return;
+      baseSize = applyLayout(currentSize);
+      gridWrap.classList.add('relayout-anim');
+      resizeGrid();
+      clearTimeout(relayoutAnimTimer);
+      relayoutAnimTimer = setTimeout(() => gridWrap.classList.remove('relayout-anim'), 550);
+    }, 150);
+  });
 
   function buildGrid(n) {
     finished = false;
